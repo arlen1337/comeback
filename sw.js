@@ -1,6 +1,6 @@
 /* Comeback service worker: keeps the app on the phone so it opens without internet.
    The page is fetched fresh when online (so updates land) and served from the cache when offline. */
-var CACHE = 'comeback-e040d4c2cc';
+var CACHE = 'comeback-93ccbb6417';
 var ASSETS = [
   "./",
   "./index.html",
