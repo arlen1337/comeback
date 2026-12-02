@@ -1,6 +1,6 @@
 /* Comeback service worker: keeps the app on the phone so it opens without internet.
    The page is fetched fresh when online (so updates land) and served from the cache when offline. */
-var CACHE = 'comeback-93ccbb6417';
+var CACHE = 'comeback-81965aec89';
 var ASSETS = [
   "./",
   "./index.html",
@@ -16,8 +16,13 @@ var ASSETS = [
   "./fonts/inter-latin-800-normal.woff2"
 ];
 
+function fresh(url) { return new Request(url, { cache: 'reload' }); }
+function fill(c) { return c.addAll(ASSETS.map(fresh)); }
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(fill).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener('message', function (e) {
+  if (e.data === 'refresh') caches.open(CACHE).then(fill);
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
@@ -34,7 +39,7 @@ self.addEventListener('fetch', function (e) {
   var req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === 'navigate') {
-    e.respondWith(networkWithin(req, 4000).then(function (res) {
+    e.respondWith(networkWithin(new Request(req.url, { cache: 'no-store', credentials: 'same-origin' }), 4000).then(function (res) {
       if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put('./', copy); }); }
       return res;
     }).catch(function () {
